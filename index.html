@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LIGHT TRIADA</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Montserrat:wght@300;400;600&family=Playfair+Display:ital@1&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --font-header: 'Cinzel', serif;
+            --font-body: 'Montserrat', sans-serif;
+            --font-code: 'Share Tech Mono', monospace;
+            --font-book: 'Playfair Display', serif; 
+            --bg-color: #050505;
+            --text-color: #e0e0e0;
+            --accent: #ffffff;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: var(--font-body);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            user-select: none;
+        }
+
+        #star-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        #intro-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: opacity 1s ease, transform 1s ease;
+            background: #fff;
+            padding: 20px;
+        }
+
+        #intro-img {
+            width: 300px;
+            max-width: 80%;
+            height: auto;
+            display: block;
+            margin-bottom: 30px;
+            transition: transform 0.3s;
+            pointer-events: none;
+        }
+
+        #intro-overlay:hover #intro-img {
+            transform: scale(1.03);
+        }
+
+        .click-hint {
+            color: #000;
+            font-family: var(--font-header);
+            font-size: 1rem;
+            letter-spacing: 5px;
+            text-transform: uppercase;
+            animation: pulse 2s infinite;
+            text-align: center;
+        }
+
+        #game-container {
+            position: relative;
+            z-index: 10;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            max-width: 800px;
+            height: 100vh;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .level {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            width: 100%;
+            animation: mistReveal 2s forwards;
+            position: relative;
+        }
+        .level.active {
+            display: flex;
+        }
+
+        h2 {
+            font-family: var(--font-header);
+            font-size: 2rem;
+            letter-spacing: 8px;
+            text-transform: uppercase;
+            border-bottom: 1px solid rgba(255,255,255,0.3);
+            padding-bottom: 15px;
+            margin-bottom: 30px;
+            font-weight: 400;
+            color: #fff;
+            text-shadow: 0 0 10px rgba(255,255,255,0.2);
+        }
+
+        .riddle-content {
+            font-size: 1.2rem;
+            line-height: 1.6;
+            min-height: 150px;
+            margin-bottom: 40px;
+            width: 100%;
+        }
+
+        .code-block {
+            font-family: var(--font-code);
+            letter-spacing: 2px;
+            color: #ccc;
+margin-top: 20px;
+            word-wrap: break-word;
+        }
+
+        #level-3 { user-select: text; }
+        .secret-trigger {
+            position: absolute;
+            bottom: -30px;
+            right: 0;
+            font-size: 12px;
+            color: var(--bg-color);
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            padding: 5px;
+            transition: color 0.3s;
+        }
+        .secret-trigger::selection { color: #fff; background: #333; }
+
+        .book-trigger {
+            width: 120px;
+            height: 160px;
+            background: #1a1a1a;
+            border: 1px solid #444;
+            border-left: 5px solid #666; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+            margin: 0 auto;
+            position: relative;
+        }
+        .book-trigger::after {
+            content: "А.С.П.";
+            font-family: var(--font-header);
+            color: #888;
+            font-size: 1.2rem;
+        }
+        .book-trigger:hover {
+            transform: translateY(-5px) rotateY(-10deg);
+            box-shadow: 5px 5px 20px rgba(255,255,255,0.1);
+        }
+
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.95);
+            z-index: 2000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            animation: fadeIn 0.5s;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        
+
+        .book-content {
+            font-family: var(--font-book);
+            font-size: 1.1rem;
+            line-height: 1.8;
+            color: #888;
+            text-align: center;
+            max-width: 600px;
+            background: #000;
+            border: 1px solid #333;
+            padding: 40px;
+            box-shadow: 0 0 50px rgba(255,255,255,0.05);
+            overflow-y: auto;
+            max-height: 80vh;
+        }
+        .book-content p {
+            margin-bottom: 15px;
+        }
+
+        .highlight {
+            color: #fff;
+            font-weight: bold;
+            font-family: var(--font-header);
+            text-shadow: 0 0 5px rgba(255,255,255,0.5);
+            font-style: normal;
+        }
+
+        .morse-display {
+            font-family: var(--font-code);
+            font-size: 2rem;
+            letter-spacing: 5px;
+            margin-bottom: 20px;
+            font-weight: bold;
+            color: #fff;
+            user-select: all;
+            cursor: text;
+            word-break: break-all;
+        }
+
+        .close-btn {
+            margin-top: 20px;
+            cursor: pointer;
+            font-size: 1rem;
+            color: #666;
+            border-bottom: 1px solid transparent;
+            transition: all 0.3s;
+        }
+        .close-btn:hover { color: #fff; border-color: #fff; }
+
+
+        #input-area {
+            position: fixed;
+            bottom: 15%;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            opacity: 0;
+            animation: slideUp 2s forwards 0.5s;
+        }
+
+        input {
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid #444;
+            color: #fff;
+            font-family: var(--font-header);
+            font-size: 1.5rem;
+            text-align: center;
+            width: 300px;
+            max-width: 80%;
+            padding: 10px;
+            outline: none;
+            transition: all 0.5s;
+            text-transform: uppercase;
+        }
+
+        input:focus {
+border-bottom: 1px solid #fff;
+            letter-spacing: 3px;
+        }
+
+
+        .hard-text { font-style: italic; color: #bbb; font-weight: 300; }
+        .clock-hint { font-size: 0.8rem; color: #555; margin-top: 30px; font-family: var(--font-code); }
+        .final-message a { color: #fff; font-size: 1.2rem; text-decoration: none; border-bottom: 1px solid #fff; padding-bottom: 5px; }
+
+        @keyframes pulse { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+        @keyframes mistReveal { 0% { opacity: 0; filter: blur(10px); transform: translateY(20px); } 100% { opacity: 1; filter: blur(0); transform: translateY(0); } }
+        @keyframes slideUp { from { transform: translateY(50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); border-color: #800; } 75% { transform: translateX(5px); border-color: #800; } }
+        .shake { animation: shake 0.4s ease-in-out; }
+
+    </style>
+</head>
+<body>
+
+
+    <canvas id="star-canvas"></canvas>
+
+
+    <div id="intro-overlay" onclick="startGame()">
+        <img src="triad.png" id="intro-img" alt="TRIAD">
+        <div class="click-hint">[ TOUCH TO ENTER ]</div>
+    </div>
+
+
+    <div id="modal-morse" class="modal-overlay">
+        <div style="text-align: center; border: 1px solid #333; padding: 40px; background: #000;">
+            <div class="morse-display">-- .- - - . .-.</div>
+            <div class="close-btn" onclick="closeModal('modal-morse')">ЗАКРЫТЬ</div>
+        </div>
+    </div>
+
+
+    <div id="modal-book" class="modal-overlay">
+        <div class="book-content">
+            <p>
+                Пора, мой друг, п<span class="highlight">о</span>ра! покоя сердца просит —
+            </p>
+            <p>
+                Л<span class="highlight">е</span>тят за днями дни, и каждый час уносит
+            </p>
+            <p>
+                Частичку события, а мы с тобой вдвоём
+            </p>
+            <p>
+                Предполагаем жить, и <span class="highlight">г</span>лядь — как раз — умрем.
+            </p>
+            <p>
+                На свете счастья нет, но есть <span class="highlight">п</span>окой и воля.
+            </p>
+            <p>
+                Давно завидная мечтается мне доля —
+            </p>
+            <p>
+                Давно, усталый раб, замыслил я побег
+            </p>
+            <p>
+                В о<span class="highlight">б</span>итель дальную трудов и чистых нег.
+            </p>
+            <div class="close-btn" onclick="closeModal('modal-book')">ЗАКРЫТЬ КНИГУ</div>
+        </div>
+    </div>
+
+
+    <div id="game-container">
+        
+
+        <div class="level" id="level-1">
+            <h2>...</h2>
+            <div class="riddle-content hard-text" id="text-typewriter"></div>
+        </div>
+
+        <div class="level" id="level-2">
+            <h2>...</h2>
+            <div class="riddle-content">
+                <div>xnj cfvjt ljhjujt</div>
+                <div class="code-block" style="font-size: 0.8rem; line-height: 1.8;">
+                    00100000 11010000 10011100 11010000 10111110 11010000 10110110 11010000 10110101 11010001 10000010 00100000 11010000 10110001 11010001 10001011 11010001 10000010 11010001 10001100 00100000 11010001 10000011 00100000 11010001 10000111 11010000 10110101 11010000 10111011 11010000 10111110 11010000 10110010 11010000 10110101 11010000 10111010 11010000 10110000 00111111
+                </div>
+            </div>
+        </div>
+
+
+        <div class="level" id="level-3">
+            <h2>...</h2>
+            <div class="riddle-content">
+<div style="font-family: var(--font-code); font-size: 1.5rem; margin-bottom: 20px;">Ctrl + ...</div>
+                <div class="code-block" style="color: #fff; font-size: 1.2rem;">
+                    01000100 01000001 <br><br>
+                    01010010 01001011
+                </div>
+                <div class="secret-trigger" onclick="openModal('modal-morse')">*</div>
+            </div>
+        </div>
+        <div class="level" id="level-4">
+            <h2>...</h2>
+            <div class="riddle-content">
+                <div class="code-block" style="font-size: 1.3rem; color: #fff;">
+                    ВИЛТСАЧС ЬДУБ АДГЕСВ
+                </div>
+            </div>
+        </div>
+        <div class="level" id="level-5">
+            <h2>...</h2>
+            <div class="riddle-content">
+                <div class="book-trigger" onclick="openModal('modal-book')"></div>
+            </div>
+        </div>
+        <div class="level" id="level-final">
+            <h2>...</h2>
+            <div class="riddle-content final-message">
+                <p>Путь окончен</p>
+                <p>Поздравляю, ты прошел мои шифры, ты весьма неплох, напиши мне сюда и пришли скрин:</p>
+                <br>
+                <a href="https://t.me/COKPYIIIEHUE" target="_blank">@COKPYIIIEHUE</a>
+            </div>
+        </div>
+
+        <div id="input-area">
+            <input type="text" id="answer-input" autocomplete="off" placeholder="I seek..." autofocus>
+        </div>
+
+    </div>
+
+    <script>
+        const answers = {
+            1: "свобода",
+            2: "жизнь",
+            3: "darkmatter",
+            4: "всегдабудьсчастлив", 
+            5: "побег"          
+        };
+
+        const text1 = "Я — осознанная необходимость.<br>Я — самое сладкое бремя.<br>За меня умирают, но меня же боятся.<br><br>Назови меня.";
+        let currentLevel = 1;
+
+        const canvas = document.getElementById('star-canvas');
+        const ctx = canvas.getContext('2d');
+        let stars = [];
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            initStars();
+        }
+        window.addEventListener('resize', resize);
+        class Star {
+            constructor() { this.reset(); this.y = Math.random() * canvas.height; }
+            reset() {
+                this.x = Math.random() * canvas.width;
+                this.y = -10;
+                this.speed = Math.random() * 5 + 2;
+                this.length = Math.random() * 20 + 10;
+                this.opacity = Math.random() * 0.5 + 0.1;
+            }
+            update() {
+                this.y += this.speed;
+                if (this.y > canvas.height + this.length) this.reset();
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.strokeStyle = `rgba(255, 255, 255, ${this.opacity})`;
+                ctx.lineWidth = 1;
+                ctx.moveTo(this.x, this.y);
+                ctx.lineTo(this.x, this.y - this.length);
+                ctx.stroke();
+            }
+        }
+        function initStars() {
+            stars = [];
+            for (let i = 0; i < 150; i++) stars.push(new Star());
+        }
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            stars.forEach(s => { s.update(); s.draw(); });
+            requestAnimationFrame(animate);
+        }
+        resize(); initStars(); animate();
+        function startGame() {
+            const intro = document.getElementById('intro-overlay');
+const game = document.getElementById('game-container');
+            const inputArea = document.getElementById('input-area');
+            intro.style.transform = "scale(5)";
+            intro.style.opacity = "0";
+            setTimeout(() => {
+                intro.style.display = 'none';
+                game.style.display = 'flex';
+                inputArea.style.opacity = '1';
+                startLevel(1);
+            }, 800);
+        }
+
+        function startLevel(lvl) {
+            document.querySelectorAll('.level').forEach(el => el.classList.remove('active'));
+            const input = document.getElementById('answer-input');
+            if (lvl <= 5) {
+                const el = document.getElementById(`level-${lvl}`);
+                el.classList.add('active');
+                input.value = '';
+                input.focus();
+                if (lvl === 1) {
+                    document.getElementById('text-typewriter').innerHTML = "";
+                    typeWriter(text1, 0);
+                }
+            } else {
+                document.getElementById('level-final').classList.add('active');
+                document.getElementById('input-area').style.display = 'none';
+            }
+        }
+        function typeWriter(txt, i) {
+            const el = document.getElementById('text-typewriter');
+            if (i < txt.length) {
+                if (txt.substring(i, i+4) === "<br>") {
+                    el.innerHTML += "<br>";
+                    i += 4;
+                } else {
+                    el.innerHTML += txt.charAt(i);
+                    i++;
+                }
+                setTimeout(() => typeWriter(txt, i), 30);
+            }
+        }
+        function openModal(id) {
+            document.getElementById(id).style.display = 'flex';
+        }
+        function closeModal(id) {
+            document.getElementById(id).style.display = 'none';
+            document.getElementById('answer-input').focus();
+        }
+        const inputField = document.getElementById('answer-input');
+        inputField.addEventListener('keypress', async (e) => {
+            if (e.key === 'Enter') {
+                let val = inputField.value.toLowerCase().trim();
+                let isCorrect = false;
+                if (currentLevel === 1 && val === "свобода") isCorrect = true;
+                else if (currentLevel === 2 && val === "жизнь") isCorrect = true;
+                else if (currentLevel === 3 && val === "darkmatter") isCorrect = true;
+                else if (currentLevel === 4 && val === "всегдабудьсчастлив") isCorrect = true;
+                else if (currentLevel === 5 && val === "побег") isCorrect = true;
+                
+                if (isCorrect) {
+                    inputField.style.borderColor = "#fff";
+                    inputField.style.boxShadow = "0 0 20px rgba(255,255,255,0.5)";
+                    setTimeout(() => {
+                        inputField.style.borderColor = "#444";
+                        inputField.style.boxShadow = "none";
+                        currentLevel++;
+                        startLevel(currentLevel);
+                    }, 600);
+                } else {
+                    inputField.classList.add('shake');
+                    setTimeout(() => inputField.classList.remove('shake'), 500);
+                }
+            }
+        });
+    </script>
+</body>
+</html>
